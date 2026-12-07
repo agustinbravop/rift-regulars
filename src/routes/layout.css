@@ -174,7 +174,7 @@ main { max-width: 1560px; margin: auto; padding: 32px; }
 .refreshing { animation: rotate-refresh 1s linear infinite; will-change: transform; }
 @keyframes rotate-refresh { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 .roster-panel { min-width: 0; background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-.roster-filters { padding: 24px; }
+.roster-filters { padding-bottom: 24px; }
 .search-filters[data-slot="field-group"] { display: grid; grid-template-columns: minmax(200px, 320px) 180px 150px max-content; align-items: end; gap: 16px; }
 .search-filters [data-slot="native-select"] { padding-inline: 6px 24px; }
 .search-filters [data-slot="native-select-icon"] { right: 6px; }
@@ -318,7 +318,7 @@ main { max-width: 1560px; margin: auto; padding: 32px; }
   main { padding: 24px 16px; }
   h1 { font-size: 1.4rem; }
   .workspace-intro { align-items: start; flex-direction: column; gap: 16px; }
-  .roster-filters { padding: 16px; }
+  .roster-filters { padding-bottom: 16px; }
   .search-filters[data-slot="field-group"] { grid-template-columns: 1fr; gap: 16px; }
   .roster-table [data-slot="table-head"], .roster-table [data-slot="table-cell"] { padding: 12px; }
   .roster-table [data-slot="table"] { min-width: 780px; }

@@ -436,7 +436,7 @@
   {/if}
   <p class="sr-only" role="status">{markNotice}</p>
 
-  <section class="roster-panel" aria-labelledby="roster-heading">
+  <section aria-labelledby="roster-heading">
     <h2 class="sr-only" id="roster-heading" tabindex="-1">Repeated players</h2>
     <div class="roster-filters">
       <Field.Group class="search-filters">
@@ -470,6 +470,7 @@
       </Field.Group>
     </div>
 
+    <div class="roster-panel">
     {#if checkingCache}
       <p class="sr-only" role="status">Opening saved history…</p>
     {:else}
@@ -617,6 +618,7 @@
         {/if}
       </div>
     {/if}
+    </div>
   </section>
 
   <section class="app-footer" aria-label="Saved history">

@@ -56,6 +56,8 @@ Normal history coverage is always visible below the table, without a disclosure.
 
 The Show all / Show less footer spans both the summary and match columns, with the vertical divider ending above it. The collapsed champion summary uses a leading ellipsis (“… X more”) on the left and hidden-game total on the right, without a dotted leader.
 
+Returning personal profiles always show the table with cached results, including incomplete histories, then automatically run Refresh while keeping the current roster page. Only uncached histories open the initial scan screen; this supersedes the earlier incomplete-history scan guidance. Featured snapshots never auto-refresh.
+
 ## Components
 
 Missing pages use the root SvelteKit error screen with “Page not found”, “This page doesn’t exist or may have moved.” and one Back to search link styled with the owned Button. Keep the existing header/logo and shared layout footer, centered dark content, no illustration or animation, and the tab title “Page not found | Rift Regulars”. Preserve HTTP error statuses and use temporary-unavailability copy for non-404 failures without exposing internal errors. Unavailable featured profiles retain their existing separate handling.

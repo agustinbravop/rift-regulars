@@ -150,6 +150,15 @@
     return requestHistory<T>({ ...body, platform });
   }
 
+  async function openSavedHistory(value: History) {
+    displayHistory(value);
+    loadPremades();
+    await showHistory();
+    if (stopped) return;
+    busy = false;
+    await reload(false);
+  }
+
   async function openPlayer() {
     if (data.featured) {
       loadPremades();
@@ -175,10 +184,7 @@
       catch { cacheError = 'Saved browser history could not be read. This scan will only be available in this tab.'; }
       if (stopped) return;
       if (cached) {
-        displayHistory({ ...cached, account: account ?? cached.account });
-        loadPremades();
-        if (!historySummary(cached).coverage.complete) await scan();
-        await showHistory();
+        await openSavedHistory({ ...cached, account: account ?? cached.account });
         return;
       }
       if (!account) {
@@ -189,10 +195,7 @@
       if (!cacheError) {
         const previous = await readHistory(riotId, platform, new Date().getUTCFullYear(), account.puuid, true);
         if (previous) {
-          displayHistory({ ...previous, account });
-          loadPremades();
-          if (!historySummary(previous).coverage.complete) await scan();
-          await showHistory();
+          await openSavedHistory({ ...previous, account });
           return;
         }
       }
@@ -313,7 +316,7 @@
       document.getElementById('roster-heading')?.focus({ preventScroll: true });
     }
   }
-  async function reload() {
+  async function reload(resetPagination = true) {
     if (busy || !history) return;
     clearTimeout(refreshMessageTimer);
     busy = true;
@@ -324,7 +327,7 @@
       await scan();
       if (scanning) await showHistory();
       if (queue !== 'all' && !queues.includes(queueGroup(queue))) queue = 'all';
-      resetPage();
+      if (resetPagination) resetPage();
     } catch (error) {
       refreshMessage = '';
       refreshError = error instanceof Error ? error.message : 'Could not refresh. Try again.';
@@ -403,7 +406,7 @@
       {#if cacheError}<p class="lookup-error" role="alert">{cacheError}</p>{/if}
       {#if !busy && refreshError}
         <div class="scan-actions">
-          {#if history}<Button onclick={reload}>Retry scan</Button>{/if}
+           {#if history}<Button onclick={() => reload()}>Retry scan</Button>{/if}
           {#if history?.matches.length}<Button variant="outline" onclick={showHistory}>View partial history</Button>{/if}
         </div>
       {/if}
@@ -413,7 +416,7 @@
     <h1 id="history-heading" tabindex="-1">Know the names you keep seeing on Summoner’s Rift.</h1>
     {#if !data.featured}<div class="refresh-actions">
       <p class="refresh-info" role="status">{refreshMessage}</p>
-      <Button variant="outline" onclick={reload} disabled={checkingCache || busy || !ready}>
+      <Button variant="outline" onclick={() => reload()} disabled={checkingCache || busy || !ready}>
         <span class="refresh-indicator" class:refreshing={busy && !checkingCache} aria-hidden="true"><RefreshCw data-icon="inline-start" /></span>
         {busy && !checkingCache ? 'Refreshing…' : 'Refresh'}
       </Button>

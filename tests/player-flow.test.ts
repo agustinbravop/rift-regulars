@@ -7,6 +7,27 @@ import { Riot, RiotError } from '../src/lib/server/riot.ts';
 import { account } from './fixtures.ts';
 import { parseDiscovery } from '../src/lib/validation.ts';
 
+test('returning players show the table before refreshing even with incomplete saved history', async () => {
+  const player = await readFile(new URL('../src/routes/player/[riotId]/+page.svelte', import.meta.url), 'utf8');
+  const source = player.slice(player.indexOf('  async function openSavedHistory('), player.indexOf('  async function openPlayer('))
+    .replace('value: History', 'value');
+  for (const complete of [true, false]) {
+    const calls: unknown[] = [];
+    const value = { listed: complete, ids: ['LA2_1'], matches: complete ? ['LA2_1'] : [] };
+    const scopedOpen = new Function('displayHistory', 'loadPremades', 'historySummary', 'scan', 'showHistory', 'reload',
+      `let stopped = false, busy = true; ${source}; return openSavedHistory;`);
+    await scopedOpen(
+      (history: unknown) => { assert.equal(history, value); calls.push('display'); },
+      () => calls.push('premades'), () => ({ coverage: { complete } }),
+      async () => { calls.push('scan'); }, async () => { calls.push('show'); },
+      async (resetPagination: boolean) => { calls.push(['refresh', resetPagination]); }
+    )(value);
+    assert.deepEqual(calls, ['display', 'premades', 'show', ['refresh', false]]);
+  }
+  assert.equal((player.match(/await openSavedHistory\(/g) ?? []).length, 2);
+  assert.ok(player.includes('if (resetPagination) resetPage();'));
+});
+
 test('gateway text errors show actionable retry guidance without exposing a JSON parser error', async () => {
   for (const status of [429, 502, 503]) {
     await assert.rejects(requestHistory({ action: 'discover', riotId: 'Synthetic#TEST' },

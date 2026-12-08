@@ -9,6 +9,7 @@
   import * as InputGroup from '#lib/components/ui/input-group/index.js';
   import { Button } from '#lib/components/ui/button/index.js';
   import SummonerPortrait from '#lib/components/SummonerPortrait.svelte';
+  import FeaturedCarousel from '#lib/components/FeaturedCarousel.svelte';
   import { readHistory } from '#lib/browser-cache.ts';
   import { accountIcon } from '#lib/history.ts';
   import { regions, parseRiotId } from '#lib/regions.ts';
@@ -162,8 +163,8 @@
                 {/if}
                 <p id="recent-player-help" class="sr-only">Use Tab or the arrow keys to choose an action. Escape closes this list. Enter in the search field searches the entered player.</p>
                  {#if suggestions.length}
-                 <p class="recent-players-heading">Previously found</p>
-                   <ul aria-label="Previously found players">
+                  <p class="recent-players-heading">Recent searches</p>
+                    <ul aria-label="Recent searches">
                     {#each suggestions as player (`${player.platform}:${player.account.puuid}`)}
                       <li>
                          <Button variant="ghost" class="recent-player-choice" onclick={() => openRecent(player)}>
@@ -189,3 +190,19 @@
       </Field.Group>
       {#if compact && busy}<p class="sr-only" role="status">Finding player…</p>{/if}
     </form>
+
+{#if !compact && recentPlayers.length > 0}
+  <FeaturedCarousel recent accounts={recentPlayers.slice(0, 4).map(player => ({
+    id: `${player.platform}:${player.account.puuid}`,
+    streamer: player.account.gameName,
+    riotId: `${player.account.gameName}#${player.account.tagLine}`,
+    icon: recentIcons[`${player.platform}:${player.account.puuid}`],
+    matches: 0
+  }))} onselect={id => {
+    const player = recentPlayers.find(player => `${player.platform}:${player.account.puuid}` === id);
+    if (player) void openRecent(player);
+  }} onremove={id => {
+    const player = recentPlayers.find(player => `${player.platform}:${player.account.puuid}` === id);
+    if (player) void removeRecent(player);
+  }} />
+{/if}

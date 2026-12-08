@@ -24,7 +24,7 @@ test('featured catalog compiles accessibly and retains all nine configured accou
   ]);
   assert.deepEqual(rows.map(row => row.length), [5, 4]);
   assert.equal(new Set(rows.flat().map(account => account.id)).size, 9);
-  assert.match(source, /<h2 id="featured-title">Or explore your favorite streamer’s account<\/h2>/);
+  assert.match(source, /recent \? 'Recent searches' : 'Or explore your favorite streamer’s account'/);
 });
 
 test('only available cards are links; unavailable cards have disabled semantics and no action', () => {
@@ -44,7 +44,7 @@ test('account name and tag stay on one line with conditional badge and no render
 });
 
 test('static catalog has no controls, moving tracks or duplicated/hidden groups', () => {
-  assert.doesNotMatch(source, /Button|<button|Pause|Play|paused|duplicate|inert|@keyframes|scrollBy/);
+  assert.doesNotMatch(source, /<button|Pause|paused|duplicate|inert|@keyframes|scrollBy/);
   assert.equal((source.match(/#each rows as row, rowIndex/g) ?? []).length, 1);
   assert.equal((source.match(/#each row as account/g) ?? []).length, 1);
   assert.match(source, /a\.featured-card:focus-visible \{ outline:/);
@@ -55,7 +55,8 @@ test('all cards wrap without clipped lists or scrollers; landing spans page gutt
   assert.match(source, /h2 \{[^}]*text-align: center/);
   assert.match(source, /h2 \{[^}]*font-size: 1rem; font-weight: 400/);
   assert.match(source, /\.featured-rows \{[^}]*gap: 1\.5rem/);
-  assert.doesNotMatch(source, /overflow-x: auto|58rem|scroll-snap|overflow: clip|featured-list[^}]*overflow/);
+  assert.doesNotMatch(source, /58rem|scroll-snap|overflow: clip/);
+  assert.match(source, /\.recent \.featured-list \{[^}]*overflow-x: auto/);
   const layout = await readFile('src/routes/layout.css', 'utf8');
   assert.match(layout, /\.landing \{ max-width: none; width: 100%/);
 });

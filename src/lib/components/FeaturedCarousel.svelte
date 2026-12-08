@@ -1,7 +1,9 @@
 <script lang="ts">
   import { navigating } from '$app/state';
   import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+  import X from '@lucide/svelte/icons/x';
   import { Badge } from '#lib/components/ui/badge/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
   import SummonerPortrait from './SummonerPortrait.svelte';
   import { streamerBadge } from '#lib/featured.ts';
   import { playerUrl } from '#lib/player-url.ts';
@@ -9,9 +11,11 @@
   type AccountCard = {
     id: string; streamer: string; riotId: string | null; icon?: number; matches: number | null
   };
-  let { accounts }: { accounts: AccountCard[] } = $props();
+  let { accounts, recent = false, onselect, onremove }: {
+    accounts: AccountCard[]; recent?: boolean; onselect?: (id: string) => void; onremove?: (id: string) => void
+  } = $props();
   const loadingPath = $derived(navigating.to?.url.pathname);
-  const rows = $derived([
+  const rows = $derived(recent ? [accounts.slice(0, 4)] : [
     accounts.slice(0, 5),
     accounts.slice(5)
   ]);
@@ -37,24 +41,35 @@
   </div>
 {/snippet}
 
-<section class="featured-section" aria-labelledby="featured-title">
-  <h2 id="featured-title">Or explore your favorite streamer’s account</h2>
+<section class="featured-section" class:recent aria-labelledby={recent ? 'recent-title' : 'featured-title'}>
+  <h2 id={recent ? 'recent-title' : 'featured-title'}>{recent ? 'Recent searches' : 'Or explore your favorite streamer’s account'}</h2>
   <div class="featured-rows">
     {#each rows as row, rowIndex}
       <ul class="featured-list"
-        aria-label={`Featured player histories, row ${rowIndex + 1}`}>
+        aria-label={recent ? 'Recent searches' : `Featured player histories, row ${rowIndex + 1}`}>
         {#each row as account (account.id)}
-          <li>
+          <li class="group/card" class:removable={recent && !!onremove}>
             {#if account.riotId && account.matches !== null}
               <a class="featured-card" href={playerUrl(account.riotId)}
                 aria-busy={loadingPath === playerUrl(account.riotId)}
                 aria-disabled={loadingPath === playerUrl(account.riotId)}
                 onclick={(event) => {
                   if (loadingPath === playerUrl(account.riotId!) && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) event.preventDefault();
+                  if (!event.defaultPrevented && onselect && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                    event.preventDefault();
+                    onselect(account.id);
+                  }
                 }}
               >{@render card(account)}</a>
             {:else}
               <div class="featured-card" role="link" aria-disabled="true">{@render card(account)}</div>
+            {/if}
+            {#if recent && onremove}
+              <Button variant="ghost" size="icon-sm" class="recent-remove absolute right-0.5 top-0.5 text-muted-foreground opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100"
+                aria-label={`Remove ${account.riotId} from recent searches`}
+                onclick={() => onremove?.(account.id)}>
+                <X aria-hidden="true" />
+              </Button>
             {/if}
           </li>
         {/each}
@@ -65,11 +80,12 @@
 </section>
 
 <style>
-  .featured-section { width: 100%; min-width: 0; margin: 3rem auto 0; text-align: left; }
+  .featured-section { width: 100%; min-width: 0; margin: 1.5rem auto 0; text-align: left; }
   h2 { margin-bottom: 1rem; font-size: 1rem; font-weight: 400; text-align: center; }
   .featured-rows { display: flex; flex-direction: column; gap: 1.5rem; }
   .featured-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5rem; list-style: none; }
-  li { flex: 0 0 auto; width: max-content; max-width: 100%; }
+  .recent .featured-list { flex-wrap: nowrap; justify-content: safe center; overflow-x: auto; padding: 4px; margin: -4px; }
+  li { flex: 0 0 auto; width: max-content; max-width: 100%; position: relative; }
   .featured-card { display: flex; align-items: center; gap: .75rem; min-height: 6rem; height: 100%; padding: .75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); text-decoration: none; }
   .featured-portrait { position: relative; flex-shrink: 0; }
   .featured-loading { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: color-mix(in oklch, var(--card), transparent 20%); color: var(--primary); }
@@ -84,6 +100,9 @@
   a.featured-card:focus-visible { transform: translateY(-2px); background: color-mix(in oklch, var(--card), var(--foreground) 4%); border-color: var(--primary); box-shadow: 0 5px 14px rgb(0 0 0 / .22); }
   a.featured-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
   a.featured-card:active { transform: translateY(1px) scale(.99); background: color-mix(in oklch, var(--card), black 10%); border-color: var(--primary); box-shadow: inset 0 2px 4px rgb(0 0 0 / .18); transition-duration: 80ms; }
+  .removable:is(:hover, :focus-within) a.featured-card,
+  li:is(:hover, :focus-within) :global(.recent-remove) { transform: translateY(-2px); }
+  :global(.recent-remove) { transition: transform 160ms ease, opacity 160ms ease, background-color 160ms ease; }
   .featured-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-weight: 600; white-space: nowrap; }
   .featured-name .player-tag { font-weight: 400; }
   @media (prefers-reduced-motion: reduce) {
@@ -91,5 +110,8 @@
     a.featured-card:hover,
     a.featured-card:focus-visible,
     a.featured-card:active { transform: none; }
+    .removable:is(:hover, :focus-within) a.featured-card,
+    li:is(:hover, :focus-within) :global(.recent-remove) { transform: none; }
+    :global(.recent-remove) { transition: none; }
   }
 </style>
